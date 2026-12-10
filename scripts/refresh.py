@@ -1,6 +1,6 @@
 """Refresh the live data of the profile: the activity figure, NASA's picture
 (fetched into data/cache/apod.json; daily.py puts it in the README), the
-sky badges (tonight's moon, sunset in Tempe, Voyager 1's light-time, the next
+sky badges (tonight's moon, sunset in Tempe, planets in tonight's sky, the next
 meteor shower).
 
 Each source is fetched independently. A source that fails keeps its last
@@ -277,41 +277,77 @@ def sky_badges(day: dt.date) -> dict[str, str]:
     }
 
 
-# --------------------------------------------------------------------------- Voyager 1
+# --------------------------------------------------------------------------- planets tonight
 
-# Voyager 1's heliocentric state (J2000 ecliptic, au and au/day) from JPL Horizons
-# for 2026-12-10 0h TDB. It coasts in a straight line now, so extrapolating this
-# and adding Earth's orbit matches Horizons' light-time to a few seconds over 2024-2029.
-VOYAGER_JD = 2461384.5
-VOYAGER_R = (-32.24669158455822, -137.3748825863777, 99.39270870673447)
-VOYAGER_V = (-1.195019259277585e-3, -7.861250968976573e-3, 5.678032009497177e-3)
-AU_PER_LIGHT_DAY = 173.1446327
+# Keplerian elements and their rates per Julian century (a au, e, I, L, long. of perihelion,
+# long. of node; degrees, J2000 ecliptic) from JPL's "Approximate Positions of the Planets",
+# Table 1, valid 1800-2050. Good to well under a degree, plenty for "is it up".
+ELEMENTS = {
+    "Mercury": ((0.38709927, 0.20563593, 7.00497902, 252.25032350, 77.45779628, 48.33076593),
+                (0.00000037, 0.00001906, -0.00594749, 149472.67411175, 0.16047689, -0.12534081)),
+    "Venus": ((0.72333566, 0.00677672, 3.39467605, 181.97909950, 131.60246718, 76.67984255),
+              (0.00000390, -0.00004107, -0.00078890, 58517.81538729, 0.00268329, -0.27769418)),
+    "Earth": ((1.00000261, 0.01671123, -0.00001531, 100.46457166, 102.93768193, 0.0),
+              (0.00000562, -0.00004392, -0.01294668, 35999.37244981, 0.32327364, 0.0)),
+    "Mars": ((1.52371034, 0.09339410, 1.84969142, -4.55343205, -23.94362959, 49.55953891),
+             (0.00001847, 0.00007882, -0.00813131, 19140.30268499, 0.44441088, -0.29257343)),
+    "Jupiter": ((5.20288700, 0.04838624, 1.30439695, 34.39644051, 14.72847983, 100.47390909),
+                (-0.00011607, -0.00013253, -0.00183714, 3034.74612775, 0.21252668, 0.20469106)),
+    "Saturn": ((9.53667594, 0.05386179, 2.48599187, 49.95424423, 92.59887831, 113.66242448),
+               (-0.00125060, -0.00050991, 0.00193609, 1222.49362201, -0.41897216, -0.28867794)),
+}
+NAKED_EYE = ("Mercury", "Venus", "Mars", "Jupiter", "Saturn")
+OBLIQUITY = math.radians(23.43928)
 
 
-def earth_position(jd: float) -> tuple[float, float, float]:
-    """Earth's heliocentric ecliptic position in au, from the low-precision solar longitude."""
-    n = jd - 2451545.0
-    mean_lon = math.radians((280.460 + 0.9856474 * n) % 360)
-    g = math.radians((357.528 + 0.9856003 * n) % 360)
-    lam = mean_lon + math.radians(1.915) * math.sin(g) + math.radians(0.020) * math.sin(2 * g)
-    r = 1.00014 - 0.01671 * math.cos(g) - 0.00014 * math.cos(2 * g)
-    return (-r * math.cos(lam), -r * math.sin(lam), 0.0)
+def heliocentric(planet: str, jd: float) -> tuple[float, float, float]:
+    """Heliocentric J2000 ecliptic position in au."""
+    base, rate = ELEMENTS[planet]
+    T = (jd - 2451545.0) / 36525
+    a, e, inc, L, peri, node = (b + r * T for b, r in zip(base, rate))
+    M = math.radians((L - peri + 180) % 360 - 180)
+    E = M + e * math.sin(M)
+    for _ in range(8):
+        E -= (E - e * math.sin(E) - M) / (1 - e * math.cos(E))
+    xp, yp = a * (math.cos(E) - e), a * math.sqrt(1 - e * e) * math.sin(E)
+    w, O, i = math.radians(peri - node), math.radians(node), math.radians(inc)
+    cw, sw, cO, sO, ci, si = math.cos(w), math.sin(w), math.cos(O), math.sin(O), math.cos(i), math.sin(i)
+    return ((cw * cO - sw * sO * ci) * xp + (-sw * cO - cw * sO * ci) * yp,
+            (cw * sO + sw * cO * ci) * xp + (-sw * sO + cw * cO * ci) * yp,
+            sw * si * xp + cw * si * yp)
 
 
-def voyager_light_days(t: dt.datetime) -> float:
-    """One-way light-time from Voyager 1 to Earth, in days."""
+def altitude(planet: str, t: dt.datetime, lat: float, lon: float) -> float:
+    """Altitude in degrees of a planet (or "Sun") above the horizon at (lat, lon)."""
     jd = julian_day(t)
-    probe = [r + v * (jd - VOYAGER_JD) for r, v in zip(VOYAGER_R, VOYAGER_V)]
-    return math.dist(probe, earth_position(jd)) / AU_PER_LIGHT_DAY
+    earth = heliocentric("Earth", jd)
+    body = (0.0, 0.0, 0.0) if planet == "Sun" else heliocentric(planet, jd)
+    x, y, z = (b - e for b, e in zip(body, earth))
+    y, z = y * math.cos(OBLIQUITY) - z * math.sin(OBLIQUITY), y * math.sin(OBLIQUITY) + z * math.cos(OBLIQUITY)
+    ra, dec = math.atan2(y, x), math.atan2(z, math.hypot(x, y))
+    lst = math.radians((280.46061837 + 360.98564736629 * (jd - 2451545.0) + lon) % 360)
+    phi = math.radians(lat)
+    return math.degrees(math.asin(math.sin(phi) * math.sin(dec) + math.cos(phi) * math.cos(dec) * math.cos(lst - ra)))
 
 
-def voyager_badge(t: dt.datetime) -> str:
-    minutes = round(voyager_light_days(t) * 1440)
-    d, rem = divmod(minutes, 1440)
-    h, m = divmod(rem, 60)
-    value = (f"{d} day " if d else "") + f"{h} h {m:02d} m by light"
-    return badge("Voyager 1", value, "#8B7BF5", False,
-                 title=f"A signal from Voyager 1 takes {value.removesuffix(' by light')} to reach Earth today")
+def planets_tonight(day: dt.date, lat: float = TEMPE[0], lon: float = TEMPE[1]) -> list[str]:
+    """Naked-eye planets at least 10 degrees up in a dark-enough sky (sun 6 degrees down)
+    at some point between dusk and midnight."""
+    t = sunset(day, lat, lon)
+    end = dt.datetime.combine(day + dt.timedelta(days=1), dt.time(0), MST)
+    seen = set()
+    while t <= end:
+        if altitude("Sun", t, lat, lon) < -6:
+            seen.update(p for p in NAKED_EYE if altitude(p, t, lat, lon) >= 10)
+        t += dt.timedelta(minutes=10)
+    return [p for p in NAKED_EYE if p in seen]
+
+
+def planets_badge(day: dt.date) -> str:
+    up = planets_tonight(day)
+    return badge("planets tonight", " · ".join(up) if up else "none up", "#8B7BF5", False,
+                 title=("Planets visible from Tempe this evening: " + ", ".join(up)) if up
+                 else "No bright planets are up in Tempe's evening sky tonight")
 
 
 # --------------------------------------------------------------------------- meteor showers
@@ -349,7 +385,7 @@ def main() -> int:
         write(GENERATED / name, svg)
     today = dt.datetime.now(MST).date()
     write(GENERATED / "refresh.svg", refresh_badge(today))
-    write(GENERATED / "voyager.svg", voyager_badge(dt.datetime.now(dt.timezone.utc)))
+    write(GENERATED / "planets.svg", planets_badge(today))
     write(GENERATED / "meteors.svg", meteor_badge(today))
     # The README's sky block is written by daily.py, which also draws the day's art.
     print(f"APOD: {sky and sky.get('date')} {sky and sky.get('title')!r}")

@@ -59,7 +59,7 @@ class Me(PhDStudent):
 <p align="center">
   <img src="assets/generated/moon.svg" alt="Tonight's moon phase">
   <img src="assets/generated/sunset.svg" alt="Sunset time in Tempe today">
-  <a href="https://science.nasa.gov/mission/voyager/where-are-voyager-1-and-voyager-2-now/"><img src="assets/generated/voyager.svg" alt="How long Voyager 1's signal takes to reach Earth today"></a>
+  <img src="assets/generated/planets.svg" alt="Planets visible from Tempe this evening">
   <a href="https://www.imo.net/resources/calendar/"><img src="assets/generated/meteors.svg" alt="Days until the next meteor shower peaks"></a>
   <a href="https://github.com/tanmay-starslab/tanmay-starslab/actions/workflows/refresh.yml"><img src="assets/generated/refresh.svg" alt="Date of the last daily refresh"></a>
 </p>

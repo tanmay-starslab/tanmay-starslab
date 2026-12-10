@@ -201,22 +201,26 @@ class SkyBadges(unittest.TestCase):
         self.assertIn("✓ Nov 4", svg)
 
 
-class VoyagerBadge(unittest.TestCase):
-    # One-way light-times from JPL Horizons (geometric, Earth centre, 0h TDB).
-    HORIZONS = {"2024-01-01": 0.94064838, "2025-06-24": 0.96216783,
-                "2026-12-16": 1.00180973, "2029-11-30": 1.06258156}
+class PlanetsBadge(unittest.TestCase):
+    # Airless altitudes from JPL Horizons for Tempe (UTC).
+    HORIZONS = [("Saturn", "2026-12-10 03:00", 57.20), ("Mars", "2027-06-15 04:00", 40.31),
+                ("Jupiter", "2025-03-01 02:30", 73.17), ("Venus", "2025-03-01 02:30", 16.16),
+                ("Mercury", "2026-12-10 03:00", -42.54)]
 
-    def test_matches_horizons_to_seconds(self) -> None:
-        for day, light_days in self.HORIZONS.items():
-            t = dt.datetime.combine(dt.date.fromisoformat(day), dt.time(0), dt.timezone.utc)
-            self.assertAlmostEqual(refresh.voyager_light_days(t) * 86400, light_days * 86400, delta=10, msg=day)
+    def test_altitudes_match_horizons(self) -> None:
+        for planet, when, alt in self.HORIZONS:
+            t = dt.datetime.fromisoformat(when).replace(tzinfo=dt.timezone.utc)
+            self.assertAlmostEqual(refresh.altitude(planet, t, *refresh.TEMPE), alt, delta=0.6, msg=planet)
 
-    def test_badge_reads_in_hours_then_days(self) -> None:
-        before = refresh.voyager_badge(dt.datetime(2026, 10, 1, tzinfo=dt.timezone.utc))
-        after = refresh.voyager_badge(dt.datetime(2026, 12, 20, tzinfo=dt.timezone.utc))
-        ET.fromstring(before)
-        self.assertIn(">23 h ", before)
-        self.assertIn(">1 day 0 h ", after)
+    def test_evening_planets(self) -> None:
+        # 1 March 2025: Venus, Mars and Jupiter in the evening sky, Saturn lost in twilight.
+        up = refresh.planets_tonight(dt.date(2025, 2, 28))
+        self.assertIn("Venus", up)
+        self.assertIn("Jupiter", up)
+        self.assertNotIn("Saturn", up)
+        svg = refresh.planets_badge(dt.date(2025, 2, 28))
+        ET.fromstring(svg)
+        self.assertIn(" · ", svg)
 
 
 class MeteorBadge(unittest.TestCase):
