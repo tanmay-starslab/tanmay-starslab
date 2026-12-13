@@ -29,6 +29,10 @@ FEED = "https://science.nasa.gov/feed/apod-basic/"
 API = "https://api.nasa.gov/planetary/apod?thumbs=true&api_key={key}"
 NS = {"apod": "https://science.nasa.gov/apod/", "content": "http://purl.org/rss/1.0/modules/content/"}
 EASTERN = dt.timezone(dt.timedelta(hours=-4))  # APOD dates follow US Eastern; -4 or -5 both land on the same date at 04:05 UTC
+# GitHub's Camo image proxy refuses images over 5 MB; keep a comfortable margin.
+MAX_IMAGE_BYTES = 4_500_000
+NASA_DAM_PREFIX = "https://assets.science.nasa.gov/content/dam/"
+NASA_DYNAMIC_PREFIX = "https://assets.science.nasa.gov/dynamicimage/assets/"
 
 
 class StaleOrBroken(RuntimeError):
@@ -50,6 +54,19 @@ def entry_date(item: ET.Element) -> dt.date:
     raise StaleOrBroken(f"feed entry {item.findtext('title')!r} carries no date")
 
 
+def display_image_url(url: str) -> str:
+    """Return a display-sized URL, rewriting NASA's raw DAM path to its resizer.
+
+    assets.science.nasa.gov/content/dam/ ignores ?w=&h=&fit= and serves the
+    multi-megabyte original, which exceeds GitHub Camo's 5 MB proxy limit.
+    assets.science.nasa.gov/dynamicimage/assets/ honors the resize parameters.
+    """
+    base = re.sub(r"\?.*$", "", url.strip())
+    if base.startswith(NASA_DAM_PREFIX):
+        base = NASA_DYNAMIC_PREFIX + base[len(NASA_DAM_PREFIX):]
+    return base + "?w=1280&h=1280&fit=clip"
+
+
 def parse_feed(raw: bytes) -> list[dict]:
     """Every entry in the feed, newest first, with its media classified."""
     entries = []
@@ -69,7 +86,7 @@ def parse_feed(raw: bytes) -> list[dict]:
         }
         if hd:
             # A sensible display size instead of the full-resolution original.
-            entry.update(kind="image", image=re.sub(r"\?.*$", "", hd) + "?w=1280&h=1280&fit=clip")
+            entry.update(kind="image", image=display_image_url(hd), source_image=hd.strip())
         elif mp4:
             entry.update(kind="video", video=mp4.group(0))
         elif youtube:
@@ -135,6 +152,68 @@ def video_still(url: str, out: Path) -> None:
         img.save(out, "JPEG", quality=82, optimize=True)
 
 
+def save_resized_still(data: bytes, out: Path, max_dim: int = 1280, max_bytes: int = MAX_IMAGE_BYTES) -> None:
+    """Decode `data` and write a JPEG resized to fit within GitHub's proxy limit."""
+    import io
+
+    from PIL import Image
+
+    img = Image.open(io.BytesIO(data)).convert("RGB")
+    img.thumbnail((max_dim, max_dim), Image.Resampling.LANCZOS)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    for quality in (85, 75, 60):
+        buf = io.BytesIO()
+        img.save(buf, "JPEG", quality=quality, optimize=True)
+        if buf.tell() <= max_bytes:
+            out.write_bytes(buf.getvalue())
+            return
+    raise StaleOrBroken(f"resized APOD image is still over {max_bytes} bytes")
+
+
+def check_remote_image(url: str, max_bytes: int = MAX_IMAGE_BYTES, timeout: int = 40) -> tuple[bool, bytes | None, str]:
+    """Check that `url` serves a renderable image under `max_bytes`.
+
+    Returns (ok, body, reason). Uses stdlib only so watchdog.py can call it
+    without installing Pillow.
+    """
+    from urllib.request import Request, urlopen
+
+    try:
+        req = Request(url, headers={"User-Agent": "tanmay-starslab-profile-readme"})
+        with urlopen(req, timeout=timeout) as resp:
+            ctype = (resp.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+            data = resp.read()
+    except Exception as exc:  # noqa: BLE001
+        return False, None, f"fetch failed: {exc!r}"
+    if not ctype.startswith("image/"):
+        return False, None, f"unexpected content-type {ctype!r}"
+    if not data:
+        return False, None, "empty image body"
+    if len(data) > max_bytes:
+        return False, data, f"image is {len(data) / 1_000_000:.2f} MB (limit {max_bytes / 1_000_000:.2f} MB)"
+    return True, data, "ok"
+
+
+def ensure_renderable(url: str, still_path: Path, still_url: str, fallback_url: str | None = None,
+                      max_bytes: int = MAX_IMAGE_BYTES) -> str:
+    """Return `url` if GitHub can render it, else save a resized local still and return `still_url`."""
+    ok, data, reason = check_remote_image(url, max_bytes=max_bytes)
+    if ok:
+        return url
+    print(f"::warning title=APOD image not directly renderable::{url} ({reason}); falling back to local still",
+          file=sys.stderr)
+    if data is not None:
+        save_resized_still(data, still_path, max_bytes=max_bytes)
+        return still_url
+    if fallback_url and fallback_url != url:
+        _, fb_data, fb_reason = check_remote_image(fallback_url, max_bytes=max_bytes)
+        if fb_data is not None:
+            save_resized_still(fb_data, still_path, max_bytes=max_bytes)
+            return still_url
+        raise StaleOrBroken(f"APOD image {url!r} failed ({reason}) and fallback {fallback_url!r} failed ({fb_reason})")
+    raise StaleOrBroken(f"APOD image {url!r} is not renderable: {reason}")
+
+
 def from_feed(still_path: Path, still_url: str) -> dict:
     from urllib.request import Request, urlopen
 
@@ -150,18 +229,27 @@ def from_feed(still_path: Path, still_url: str) -> dict:
         # No image we can show for today's entry: show the newest one we can,
         # under its own date and title (never relabelled as today's).
         newest = next(e for e in entries if e["kind"] in ("image", "youtube"))
+    if newest["kind"] in ("image", "youtube"):
+        newest["image"] = ensure_renderable(
+            newest["image"], still_path, still_url, fallback_url=newest.get("source_image")
+        )
+    newest.pop("source_image", None)
     return plausible(newest)
 
 
-def from_api() -> dict:
+def from_api(still_path: Path | None = None, still_url: str | None = None) -> dict:
     from urllib.request import Request, urlopen
 
     key = os.environ.get("NASA_API_KEY") or "DEMO_KEY"
     with urlopen(Request(API.format(key=key), headers={"User-Agent": "tanmay-starslab-profile-readme"}), timeout=40) as resp:
         a = json.loads(resp.read())
     image = a.get("url") if a.get("media_type") == "image" else a.get("thumbnail_url")
+    image = image or ""
+    if image and still_path and still_url:
+        candidate = display_image_url(image) if image.startswith(NASA_DAM_PREFIX) else image
+        image = ensure_renderable(candidate, still_path, still_url, fallback_url=image)
     return plausible({
-        "date": a["date"], "title": a["title"].strip(), "image": image or "",
+        "date": a["date"], "title": a["title"].strip(), "image": image,
         "link": "https://science.nasa.gov/apod/", "kind": a.get("media_type", "image"), "alt": a["title"].strip(),
     })
 
@@ -172,7 +260,7 @@ def fetch(still_path: Path, still_url: str) -> dict:
         return from_feed(still_path, still_url)
     except Exception as exc:  # noqa: BLE001
         print(f"::warning title=APOD feed failed::{exc!r}; trying the APOD API", file=sys.stderr)
-    return from_api()
+    return from_api(still_path, still_url)
 
 
 def newest_entry() -> dict:

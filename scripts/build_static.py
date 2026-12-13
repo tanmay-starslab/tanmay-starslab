@@ -59,8 +59,8 @@ def icon_inner(name: str, size: float) -> str:
 
 PHRASES = [
     "tracing quasar light through galaxies",
+    "mapping gas around distant galaxies",
     "turning simulations into spectra",
-    "debugging at 3 a.m.",
     "git push origin main",
 ]
 

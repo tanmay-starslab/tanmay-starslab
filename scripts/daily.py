@@ -235,16 +235,31 @@ def readme_blocks(manifest: dict, entry: dict | None) -> dict[str, str]:
     merger_alt = (f"Today's simulated galaxy merger: two disk galaxies with mass ratio 1 to {mf['q']:.2f} collide, "
                   f"throw out tidal tails and merge. Click to roll a new universe.")
     if entry:
-        photo = (f'  <a href="{esc(entry.get("link") or "https://science.nasa.gov/apod/")}">'
-                 f'<img src="{esc(entry["image"])}" width="48%" alt="{esc(entry.get("alt") or entry["title"])}"></a>\n')
+        photo_cell = (
+            f'    <td width="50%" align="center" style="padding:0 6px 8px 0">'
+            f'<a href="{esc(entry.get("link") or "https://science.nasa.gov/apod/")}">'
+            f'<img src="{esc(entry["image"])}" width="100%" alt="{esc(entry.get("alt") or entry["title"])}"></a></td>\n'
+        )
+        merger_pad = "0 0 8px 6px"
+        merger_width = "50%"
+        plaque_span = ' colspan="2"'
     else:
-        photo = ""
+        photo_cell = ""
+        merger_pad = "0 0 8px 0"
+        merger_width = "100%"
+        plaque_span = ""
     sky = (
-        '<p align="center">\n'
-        + photo
-        + f'  <a href="{esc(REROLL_URL)}"><img src="{RAW}/merger-{v}.webp" width="48%" alt="{esc(merger_alt)}"></a>\n'
-        f'  <img src="{RAW}/plaque-{v}.svg" width="97%" alt="{esc(html.unescape(manifest["plaque_title"]))}">\n'
-        "</p>\n"
+        '<table width="100%" cellpadding="0" cellspacing="0" border="0">\n'
+        '  <tr>\n'
+        + photo_cell
+        + f'    <td width="{merger_width}" align="center" style="padding:{merger_pad}">'
+        f'<a href="{esc(REROLL_URL)}"><img src="{RAW}/merger-{v}.webp" width="100%" alt="{esc(merger_alt)}"></a></td>\n'
+        '  </tr>\n'
+        '  <tr>\n'
+        f'    <td{plaque_span} align="center" style="padding:0">'
+        f'<img src="{RAW}/plaque-{v}.svg" width="100%" alt="{esc(html.unescape(manifest["plaque_title"]))}"></td>\n'
+        '  </tr>\n'
+        '</table>\n'
         f'<p align="center"><a href="{esc(REROLL_URL)}"><img src="assets/chips/reroll.svg" height="40" '
         'alt="Roll a new universe"></a></p>'
     )

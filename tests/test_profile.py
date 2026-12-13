@@ -50,6 +50,50 @@ class ApodFeed(unittest.TestCase):
         self.assertTrue(image["image"].startswith("https://"))
         self.assertTrue(image["image"].endswith("?w=1280&h=1280&fit=clip"))
 
+    def test_content_dam_urls_rewrite_to_dynamicimage(self) -> None:
+        raw = (
+            "https://assets.science.nasa.gov/content/dam/science/cds/apod/apod/2026/december/"
+            "GeminidsMagic2_Rosadzinski_6000.jpg"
+        )
+        rewritten = apod.display_image_url(raw)
+        self.assertEqual(
+            rewritten,
+            "https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/december/"
+            "GeminidsMagic2_Rosadzinski_6000.jpg?w=1280&h=1280&fit=clip",
+        )
+        self.assertEqual(apod.display_image_url(rewritten), rewritten)
+
+    def test_oversized_image_falls_back_to_resized_local_still(self) -> None:
+        import io
+        from PIL import Image
+
+        buf = io.BytesIO()
+        Image.new("RGB", (2400, 1800), (20, 40, 80)).save(buf, "JPEG", quality=95)
+        raw_bytes = buf.getvalue()
+        with tempfile.TemporaryDirectory() as tmp:
+            still = Path(tmp) / "apod-still.jpg"
+            with mock.patch.object(
+                apod, "check_remote_image", return_value=(False, raw_bytes, "too big")
+            ):
+                chosen = apod.ensure_renderable(
+                    "https://example.org/huge.jpg", still, "assets/generated/apod-still.jpg", max_bytes=len(raw_bytes) - 1
+                )
+            self.assertEqual(chosen, "assets/generated/apod-still.jpg")
+            self.assertTrue(still.exists())
+            self.assertLessEqual(still.stat().st_size, len(raw_bytes) - 1)
+            with Image.open(still) as saved:
+                self.assertLessEqual(max(saved.size), 1280)
+
+    def test_valid_remote_image_is_kept_as_is(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            still = Path(tmp) / "apod-still.jpg"
+            with mock.patch.object(apod, "check_remote_image", return_value=(True, b"img", "ok")):
+                chosen = apod.ensure_renderable(
+                    "https://example.org/ok.jpg", still, "assets/generated/apod-still.jpg"
+                )
+            self.assertEqual(chosen, "https://example.org/ok.jpg")
+            self.assertFalse(still.exists())
+
     def test_an_entry_without_a_date_is_refused_not_dated_today(self) -> None:
         item = ET.fromstring("<item><title>Undated</title><link>https://example.org/x/</link></item>")
         with self.assertRaises(apod.StaleOrBroken):
@@ -170,9 +214,24 @@ class ReadmeBlocks(unittest.TestCase):
 
     def test_the_readme_has_every_marker(self) -> None:
         text = (ROOT / "README.md").read_text(encoding="utf-8")
-        for name in ("HERO", "APOD", "FOOTER"):
+        for name in ("HERO", "FEATURED", "APOD", "FOOTER"):
             self.assertIn(f"<!-- {name}:START -->", text)
             self.assertIn(f"<!-- {name}:END -->", text)
+
+    def test_featured_figure_is_well_formed(self) -> None:
+        repos = [
+            {"name": "halosight", "description": "Cross-scale gas studio.", "language": "Rust", "stars": 2,
+             "url": "https://github.com/tanmay-starslab/halosight"},
+            {"name": "cgm-atlas", "description": "Interactive 3D CGM atlas.", "language": "Python", "stars": 0,
+             "url": "https://github.com/tanmay-starslab/cgm-atlas"},
+        ]
+        svg = refresh.featured_figure(repos)
+        ET.fromstring(svg)
+        self.assertIn("halosight", svg)
+        self.assertIn("cgm-atlas", svg)
+        block = refresh.featured_block(repos)
+        self.assertIn("assets/generated/featured.svg", block)
+        self.assertIn("https://github.com/tanmay-starslab/halosight", block)
 
 
 class Plaque(unittest.TestCase):

@@ -134,6 +134,18 @@ def check_content(now: dt.datetime, simulate: bool) -> tuple[list[str], bool]:
         problems.append(f"The APOD on the profile is from {shown_date} and NASA's feed could not be read.")
     if (now.date() - data_date).days >= 2:
         problems.append(f"The activity data stops at {data_date}: the GitHub API query may be failing.")
+    shown_image = shown.get("image", "")
+    if shown_image.startswith("https://"):
+        ok, _, reason = apod.check_remote_image(shown_image)
+        if not ok:
+            print(f"content: APOD image check failed ({reason}): {shown_image}")
+            problems.append(f"The APOD image on the profile is not renderable ({reason}): {shown_image}")
+            behind = True
+    elif shown_image:
+        local = ROOT / shown_image
+        if not local.exists() or local.stat().st_size > apod.MAX_IMAGE_BYTES:
+            problems.append(f"The local APOD image `{shown_image}` is missing or exceeds {apod.MAX_IMAGE_BYTES / 1_000_000:.2f} MB.")
+            behind = True
     return problems, behind
 
 
@@ -153,15 +165,36 @@ def check_art(gh: GitHub, now: dt.datetime, simulate: bool) -> tuple[list[str], 
     local = now.astimezone(ARIZONA)
     if simulate:
         day -= dt.timedelta(days=3)
-    linked = f"hero-{manifest['version']}.svg" in (ROOT / "README.md").read_text(encoding="utf-8")
-    print(f"art: {ART_BRANCH} holds {manifest['version']} (day {day}); README links it: {linked}")
+    version = manifest["version"]
+    readme_text = (ROOT / "README.md").read_text(encoding="utf-8")
+    expected_assets = (
+        f"hero-{version}.svg",
+        f"merger-{version}.webp",
+        f"plaque-{version}.svg",
+        f"footer-{version}.svg",
+    )
+    missing_links = [name for name in expected_assets if name not in readme_text]
+    linked = not missing_links
+    missing_remote = []
+    for name in expected_assets:
+        url = f"https://raw.githubusercontent.com/{gh.repo}/{ART_BRANCH}/{name}"
+        try:
+            req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "tanmay-starslab-profile-watchdog"})
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                if resp.status != 200:
+                    missing_remote.append(f"{name} (HTTP {resp.status})")
+        except Exception as exc:  # noqa: BLE001
+            missing_remote.append(f"{name} ({exc!r})")
+    print(f"art: {ART_BRANCH} holds {version} (day {day}); README links all: {linked}; remote ok: {not missing_remote}")
     # A new day starts at midnight in Arizona; give the hourly refresh an hour to draw it.
-    behind = not linked or (day < local.date() and local.hour >= 1)
+    behind = not linked or bool(missing_remote) or (day < local.date() and local.hour >= 1)
     problems = []
     if (local.date() - day).days >= 2:
         problems.append(f"The daily art is from {day}: the hero, merger and footer have not been redrawn since.")
-    if not linked:
-        problems.append(f"README.md does not link the published art ({manifest['version']}).")
+    if missing_links:
+        problems.append(f"README.md does not link published art ({version}): {', '.join(missing_links)}.")
+    if missing_remote:
+        problems.append(f"Published art missing on `{ART_BRANCH}` ({version}): {', '.join(missing_remote)}.")
     return problems, behind
 
 
