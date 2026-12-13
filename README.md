@@ -1,7 +1,7 @@
 <!-- Blocks between START/END markers are rewritten by scripts/daily.py and scripts/refresh.py. -->
 
 <!-- HERO:START -->
-<img src="https://raw.githubusercontent.com/tanmay-starslab/tanmay-starslab/daily-art/hero-2026-12-12-a9c1ec.svg" width="100%" alt="Today&#x27;s generated sky: a quasar at redshift 2.36 shines through the halo of a 2-armed spiral galaxy at redshift 0.85, and its light is drawn as a spectrum showing the galaxy&#x27;s Ca II, Fe II, Mg I and Mg II absorption lines.">
+<img src="https://raw.githubusercontent.com/tanmay-starslab/tanmay-starslab/daily-art/hero-2026-12-13-a9c1ec.svg" width="100%" alt="Today&#x27;s generated sky: a quasar at redshift 2.45 shines through the halo of a 2-armed spiral galaxy at redshift 1.27, and its light is drawn as a spectrum showing the galaxy&#x27;s Ca II, Fe II, Mg I and Mg II absorption lines.">
 <!-- HERO:END -->
 
 <p align="center"><img src="assets/typing.svg" width="100%" alt="tracing quasar light through galaxies; mapping gas around distant galaxies; turning simulations into spectra; git push origin main"></p>
@@ -39,12 +39,8 @@ class Me(PhDStudent):
 <h3 align="center">selected work</h3>
 
 <!-- FEATURED:START -->
-<p align="center">
-  <a href="https://github.com/tanmay-starslab/halosight"><code>halosight</code></a> ·
-  <a href="https://github.com/tanmay-starslab/cgm-atlas"><code>cgm-atlas</code></a> ·
-  <a href="https://github.com/tanmay-starslab/astro-resource"><code>astro-resource</code></a> ·
-  <a href="https://github.com/tanmay-starslab/cgm-absorption-movie"><code>cgm-absorption-movie</code></a>
-</p>
+<img src="assets/generated/featured.svg" width="100%" alt="Featured repositories: halosight, cgm-atlas, astro-resource, cgm-absorption-movie">
+<p align="center"><sub><a href="https://github.com/tanmay-starslab/halosight"><code>halosight</code></a> · <a href="https://github.com/tanmay-starslab/cgm-atlas"><code>cgm-atlas</code></a> · <a href="https://github.com/tanmay-starslab/astro-resource"><code>astro-resource</code></a> · <a href="https://github.com/tanmay-starslab/cgm-absorption-movie"><code>cgm-absorption-movie</code></a></sub></p>
 <!-- FEATURED:END -->
 
 <h3 align="center"><img src="assets/pixel/planet.gif" width="40" alt=""> toolbox</h3>
@@ -63,17 +59,17 @@ class Me(PhDStudent):
 <table width="100%" cellpadding="0" cellspacing="0" border="0">
   <tr>
     <td width="50%" align="center" style="padding:0 6px 8px 0"><a href="https://science.nasa.gov/image-article/apod-2026-december-13-geminid-meteors-over-magic-telescopes/"><img src="https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/december/GeminidsMagic2_Rosadzinski_6000.jpg?w=1280&amp;h=1280&amp;fit=clip" width="100%" alt="A starry sky filled with meteors is seen above a  foreground that includes three telescopes. The band of the  Milky Way Galaxy curves overhead."></a></td>
-    <td width="50%" align="center" style="padding:0 0 8px 6px"><a href="https://github.com/tanmay-starslab/tanmay-starslab/issues/new?title=reroll+the+universe&amp;body=Press+%2A%2ASubmit+new+issue%2A%2A+and+a+bot+draws+a+new+sky%2C+galaxy+and+merger+for+the+profile+%28it+closes+this+issue+for+you%2C+usually+within+two+minutes%29."><img src="https://raw.githubusercontent.com/tanmay-starslab/tanmay-starslab/daily-art/merger-2026-12-12-a9c1ec.webp" width="100%" alt="Today&#x27;s simulated galaxy merger: two disk galaxies with mass ratio 1 to 0.65 collide, throw out tidal tails and merge. Click to roll a new universe."></a></td>
+    <td width="50%" align="center" style="padding:0 0 8px 6px"><a href="https://github.com/tanmay-starslab/tanmay-starslab/issues/new?title=reroll+the+universe&amp;body=Press+%2A%2ASubmit+new+issue%2A%2A+and+a+bot+draws+a+new+sky%2C+galaxy+and+merger+for+the+profile+%28it+closes+this+issue+for+you%2C+usually+within+two+minutes%29."><img src="https://raw.githubusercontent.com/tanmay-starslab/tanmay-starslab/daily-art/merger-2026-12-13-a9c1ec.webp" width="100%" alt="Today&#x27;s simulated galaxy merger: two disk galaxies with mass ratio 1 to 0.87 collide, throw out tidal tails and merge. Click to roll a new universe."></a></td>
   </tr>
   <tr>
-    <td colspan="2" align="center" style="padding:0"><img src="https://raw.githubusercontent.com/tanmay-starslab/tanmay-starslab/daily-art/plaque-2026-12-12-a9c1ec.svg" width="100%" alt="13 December 2026 · NASA&#x27;s picture of the day — Geminid Meteors over MAGIC Telescopes — © Marcin Rosadziński | simulated today — two galaxies merge, mass ratio 1 : 0.65 — both disks spin with the orbit · click it to roll a new one"></td>
+    <td colspan="2" align="center" style="padding:0"><img src="https://raw.githubusercontent.com/tanmay-starslab/tanmay-starslab/daily-art/plaque-2026-12-13-a9c1ec.svg" width="100%" alt="13 December 2026 · NASA&#x27;s picture of the day — Geminid Meteors over MAGIC Telescopes — © Marcin Rosadziński | simulated today — two galaxies merge, mass ratio 1 : 0.87 — one disk spins against the orbit · click it to roll a new one"></td>
   </tr>
 </table>
 <p align="center"><a href="https://github.com/tanmay-starslab/tanmay-starslab/issues/new?title=reroll+the+universe&amp;body=Press+%2A%2ASubmit+new+issue%2A%2A+and+a+bot+draws+a+new+sky%2C+galaxy+and+merger+for+the+profile+%28it+closes+this+issue+for+you%2C+usually+within+two+minutes%29."><img src="assets/chips/reroll.svg" height="40" alt="Roll a new universe"></a></p>
 <!-- APOD:END -->
 
 <!-- FOOTER:START -->
-<img src="https://raw.githubusercontent.com/tanmay-starslab/tanmay-starslab/daily-art/footer-2026-12-12-a9c1ec.svg" width="100%" alt="An aurora over an observatory under tonight&#x27;s waxing crescent">
+<img src="https://raw.githubusercontent.com/tanmay-starslab/tanmay-starslab/daily-art/footer-2026-12-13-a9c1ec.svg" width="100%" alt="An aurora over an observatory under tonight&#x27;s waxing crescent">
 <!-- FOOTER:END -->
 
 <p align="center">
