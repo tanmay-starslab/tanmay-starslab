@@ -19,7 +19,6 @@ import sys
 import urllib.request
 
 import apod
-import readme
 from svgkit import ROOT, C, Fonts, document, esc, write
 
 USER = "tanmay-starslab"
@@ -377,130 +376,11 @@ def meteor_badge(day: dt.date) -> str:
                  title=f"The {name} peak on {peak:%-d %B}, up to about {rate} meteors an hour under a dark sky")
 
 
-# --------------------------------------------------------------------------- featured repositories
-
-FEATURED_REPOS = [
-    ("halosight", "Cross-scale astrophysical gas studio (ISM, CGM, ICM, IGM) with native Rust/HDF5 + WebGL2."),
-    ("cgm-atlas", "Interactive 3D multi-simulation galaxy & CGM atlas with 12-ion Voigt sightlines."),
-    ("astro-resource", "Line Atlas: source-cited field guide to astrophysical spectroscopy and 184-page book."),
-    ("cgm-absorption-movie", "Publication-grade movies of quasar absorption probing simulated CGM halos."),
-]
-
-LANG_COLORS = {
-    "Python": "#8B7BF5",
-    "Rust": "#E6B566",
-    "TeX": "#5FD6C4",
-    "JavaScript": "#F6D9A6",
-    "TypeScript": "#7AA8FF",
-    "HTML": "#F08BA6",
-}
-
-
-def fetch_featured() -> list[dict]:
-    """Fetch live stars and language metadata for the curated flagship repos."""
-    token = os.environ.get("STATS_TOKEN") or os.environ.get("GITHUB_TOKEN")
-    headers = {"Authorization": f"bearer {token}"} if token else None
-    out = []
-    for name, fallback_desc in FEATURED_REPOS:
-        data = json.loads(http(f"https://api.github.com/repos/{USER}/{name}", headers=headers))
-        out.append({
-            "name": name,
-            "description": fallback_desc,
-            "language": data.get("language") or "",
-            "stars": int(data.get("stargazers_count") or 0),
-            "url": data.get("html_url") or f"https://github.com/{USER}/{name}",
-        })
-    return out
-
-
-def _wrap_text(fonts: Fonts, face: str, text: str, size: float, max_width: float, max_lines: int = 2) -> list[str]:
-    words = text.split()
-    lines, cur = [], ""
-    for i, word in enumerate(words):
-        trial = f"{cur} {word}".strip()
-        if not cur or fonts.width(face, trial, size) <= max_width:
-            cur = trial
-            continue
-        if len(lines) == max_lines - 1:
-            cur = f"{cur} " + " ".join(words[i:])
-            break
-        lines.append(cur)
-        cur = word
-    if cur:
-        lines.append(cur)
-    if lines and fonts.width(face, lines[-1], size) > max_width:
-        last = lines[-1]
-        while last and fonts.width(face, last + "…", size) > max_width:
-            last = last[:-1].rstrip()
-        lines[-1] = last + "…"
-    return lines
-
-
-def featured_figure(repos: list[dict]) -> str:
-    """2×2 card grid of flagship open-source and research repositories."""
-    fonts = Fonts()
-    W, H = 1200, 268
-    pad_x, pad_y, gap = 16, 16, 18
-    cw = (W - 2 * pad_x - gap) / 2
-    ch = (H - 2 * pad_y - gap) / 2
-    cards = []
-    for i, repo in enumerate(repos[:4]):
-        col, row = i % 2, i // 2
-        x = pad_x + col * (cw + gap)
-        y = pad_y + row * (ch + gap)
-        lang = repo.get("language") or ""
-        dot = LANG_COLORS.get(lang, C.muted)
-        stars = int(repo.get("stars") or 0)
-        meta = f"★ {stars}" if stars else ""
-        cards.append(
-            f'<rect class="card" x="{x:.1f}" y="{y:.1f}" width="{cw:.1f}" height="{ch:.1f}" rx="16" '
-            f'fill="{C.panel}" stroke="{C.edge}" stroke-width="1.2"/>'
-        )
-        cards.append(fonts.text(x + 24, y + 38, repo["name"], "tt", 21, C.violet_hi))
-        if lang:
-            lx = x + cw - 24
-            lw = fonts.width("rm", lang, 16)
-            cards.append(fonts.text(lx, y + 37, lang, "rm", 16, C.muted, "end"))
-            cards.append(f'<circle cx="{lx - lw - 12:.1f}" cy="{y + 32:.1f}" r="4.5" fill="{dot}"/>')
-            if meta:
-                cards.append(fonts.text(lx - lw - 28, y + 37, meta, "rm", 15, C.gold, "end"))
-        elif meta:
-            cards.append(fonts.text(x + cw - 24, y + 37, meta, "rm", 15, C.gold, "end"))
-        lines = _wrap_text(fonts, "rm", repo.get("description", ""), 18, cw - 48, max_lines=2)
-        for li, line in enumerate(lines):
-            cards.append(fonts.text(x + 24, y + 70 + li * 25, line, "rm", 18, C.ink))
-    css = "@media (prefers-color-scheme: light){.outer{stroke:#D4D4DC}.card{stroke:#2A2A34}}"
-    body = (
-        f'<defs><linearGradient id="fbg" x1="0" y1="0" x2="0" y2="1">'
-        f'<stop offset="0" stop-color="{C.sky_top}"/><stop offset="1" stop-color="{C.sky}"/></linearGradient></defs>'
-        f'<rect class="outer" x="0.6" y="0.6" width="{W - 1.2:.1f}" height="{H - 1.2:.1f}" rx="22" '
-        f'fill="url(#fbg)" stroke="{C.edge}" stroke-width="1.2"/>'
-        + "".join(cards)
-    )
-    title = "Featured repositories: " + ", ".join(r["name"] for r in repos[:4])
-    return document(W, H, body, fonts, css, title=title)
-
-
-def featured_block(repos: list[dict]) -> str:
-    links = " · ".join(
-        f'<a href="{esc(r["url"])}"><code>{esc(r["name"])}</code></a>' for r in repos[:4]
-    )
-    alt = "Featured repositories: " + ", ".join(r["name"] for r in repos[:4])
-    return (
-        f'<img src="assets/generated/featured.svg" width="100%" alt="{esc(alt)}">\n'
-        f'<p align="center"><sub>{links}</sub></p>'
-    )
-
-
 def main() -> int:
     gh = cached("github", fetch_github)
     sky = cached("apod", fetch_apod)
-    featured = cached("featured", fetch_featured)
     if gh:
         write(GENERATED / "stats.svg", stats_figure(gh))
-    if featured:
-        write(GENERATED / "featured.svg", featured_figure(featured))
-        readme.update({"FEATURED": featured_block(featured)})
     for name, svg in sky_badges(dt.datetime.now(MST).date()).items():
         write(GENERATED / name, svg)
     today = dt.datetime.now(MST).date()

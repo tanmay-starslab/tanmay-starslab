@@ -214,24 +214,9 @@ class ReadmeBlocks(unittest.TestCase):
 
     def test_the_readme_has_every_marker(self) -> None:
         text = (ROOT / "README.md").read_text(encoding="utf-8")
-        for name in ("HERO", "FEATURED", "APOD", "FOOTER"):
+        for name in ("HERO", "APOD", "FOOTER"):
             self.assertIn(f"<!-- {name}:START -->", text)
             self.assertIn(f"<!-- {name}:END -->", text)
-
-    def test_featured_figure_is_well_formed(self) -> None:
-        repos = [
-            {"name": "halosight", "description": "Cross-scale gas studio.", "language": "Rust", "stars": 2,
-             "url": "https://github.com/tanmay-starslab/halosight"},
-            {"name": "cgm-atlas", "description": "Interactive 3D CGM atlas.", "language": "Python", "stars": 0,
-             "url": "https://github.com/tanmay-starslab/cgm-atlas"},
-        ]
-        svg = refresh.featured_figure(repos)
-        ET.fromstring(svg)
-        self.assertIn("halosight", svg)
-        self.assertIn("cgm-atlas", svg)
-        block = refresh.featured_block(repos)
-        self.assertIn("assets/generated/featured.svg", block)
-        self.assertIn("https://github.com/tanmay-starslab/halosight", block)
 
 
 class Plaque(unittest.TestCase):
