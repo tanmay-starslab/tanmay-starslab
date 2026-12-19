@@ -1,9 +1,9 @@
 {
- "alt": "See Explanation.  Clicking on the picture will download the highest resolution version available.",
- "credit": "NASA, Fermi Mission, Swift Mission; h/t: D. Palmer",
- "date": "2026-12-18",
- "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/december/GrbLensB_FermiSwift_3200.jpg?w=1280&h=1280&fit=clip",
+ "alt": "Fisheye projection of allsky solargraph.",
+ "credit": "Anna Milovanova",
+ "date": "2026-12-19",
+ "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/december/FisheyeSolargraphyPanorama360Milovanova.jpg?w=1280&h=1280&fit=clip",
  "kind": "image",
- "link": "https://science.nasa.gov/image-article/apod-2026-december-18-candidate-grb-lens-pair/",
- "title": "Candidate GRB Lens Pair"
+ "link": "https://science.nasa.gov/image-article/apod-2026-december-19-pinhole-panorama-solargraph/",
+ "title": "Pinhole Panorama Solargraph"
 }
