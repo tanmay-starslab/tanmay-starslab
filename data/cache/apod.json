@@ -1,9 +1,9 @@
 {
- "alt": "A colorful spiral galaxy with a central bar stands out in the middle of a dark field of stars.",
- "credit": "Michele Hernandez Bayliss",
- "date": "2026-12-21",
- "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/december/NGC1365_Bayliss.jpg?w=1280&h=1280&fit=clip",
+ "alt": "The plane of the Milky Way cuts across the image, with clouds of dust obscuring the bright center. Dots speckle the foreground, representing stars. The size of each dot corresponds to the star's brightness. The line behind the dot corresponds to the star's motion. Many stars appear to twirl across the sky, creating squiggles.",
+ "credit": "ESA/Gaia/DPAC; Animation and sonification by Valentin Reichel, background visual created by A. Moitinho.",
+ "date": "2026-12-22",
+ "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/december/gaia-frame.png?w=1280&h=1280&fit=clip",
  "kind": "image",
- "link": "https://science.nasa.gov/image-article/apod-2026-december-21-ngc-1365-the-great-barred-spiral-galaxy/",
- "title": "NGC 1365: The Great Barred Spiral Galaxy"
+ "link": "https://science.nasa.gov/image-article/apod-2026-december-22-stars-dance-and-sing-with-gaia/",
+ "title": "Stars Dance and Sing with Gaia"
 }
