@@ -1,0 +1,31 @@
+{
+ "apod": {
+  "date": "2026-12-26",
+  "title": "Starry Night by Jean-Fran\u00e7ois Millet"
+ },
+ "day": "2026-12-26",
+ "footer_title": "An aurora over an observatory under tonight's waning gibbous",
+ "hero": {
+  "arms": 2,
+  "barred": false,
+  "impact": 0.63,
+  "lines": [
+   "Ca II",
+   "Fe II",
+   "Mg I",
+   "Mg II"
+  ],
+  "pitch": 23,
+  "z_abs": 0.83,
+  "z_qso": 2.63
+ },
+ "merger": {
+  "merged": true,
+  "q": 0.74,
+  "retrograde": true
+ },
+ "plaque_title": "26 December 2026 \u00b7 NASA&#x27;s picture of the day \u2014 Starry Night by Jean-Fran\u00e7ois Millet \u2014 \u00a9 Digital reproduction: Yale University Art Gallery - Text Acknowledgement: Letty Bonnell | simulated today \u2014 two galaxies merge, mass ratio 1 : 0.74 \u2014 one disk spins against the orbit \u00b7 click it to roll a new one",
+ "roll": 0,
+ "seed": 17275193698335,
+ "version": "2026-12-26-305d5c"
+}
