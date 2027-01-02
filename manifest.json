@@ -1,0 +1,31 @@
+{
+ "apod": {
+  "date": "2027-01-02",
+  "title": "Galaxies in Space"
+ },
+ "day": "2027-01-02",
+ "footer_title": "An aurora over an observatory under tonight's waning crescent",
+ "hero": {
+  "arms": 2,
+  "barred": false,
+  "impact": 0.68,
+  "lines": [
+   "Ca II",
+   "Fe II",
+   "Mg I",
+   "Mg II"
+  ],
+  "pitch": 19,
+  "z_abs": 1.0,
+  "z_qso": 2.2
+ },
+ "merger": {
+  "merged": true,
+  "q": 0.63,
+  "retrograde": false
+ },
+ "plaque_title": "2 January 2027 \u00b7 NASA&#x27;s picture of the day \u2014 Galaxies in Space \u2014 \u00a9 License: NASA, ISS Expedition 72, Don Petit | simulated today \u2014 two galaxies merge, mass ratio 1 : 0.63 \u2014 both disks spin with the orbit \u00b7 click it to roll a new one",
+ "roll": 0,
+ "seed": 211578275574107,
+ "version": "2027-01-02-a2e5a1"
+}
